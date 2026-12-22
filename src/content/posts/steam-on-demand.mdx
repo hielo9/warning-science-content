@@ -1,6 +1,6 @@
 ---
 title: "Steam on Demand"
-description: "A heating pot on a gas stove sits completely clear until the range hood fan clicks on—then instantly billows with steam. Here's why Clausius–Clapeyron mixing geometry and a hot burner sheath turn the fan into a cloud switch."
+description: "A heating pot on a gas stove sits completely clear until the built-in downdraft range fan clicks on—then instantly billows with steam. Here's why Clausius–Clapeyron mixing geometry and a hot burner sheath turn the fan into a cloud switch."
 pubDate: 2026-12-22
 category: "Everyday Science"
 tags: ["thermodynamics", "fluid-dynamics", "psychrometrics", "cooking", "condensation"]
@@ -13,7 +13,7 @@ import PotFlowDiagram from '../../components/PotFlowDiagram.astro';
 
 I noticed something oddly satisfying while heating a pot of water on the stove. The water was getting close to a simmer—coated in tiny bubbles along the bottom, surface still calm—and yet the air above the pot was completely clear. No steam at all.
 
-Then I flipped the range hood fan on. Almost immediately, plumes of white steam started swirling up from the pot. Turn the fan back off, and a second later it vanishes completely.
+Then I flipped the range's built-in downdraft fan on. Almost immediately, plumes of white steam started swirling right across the pot toward the vent. Turn the fan back off, and a second later it vanishes completely.
 
 <figure>
   <video
@@ -27,7 +27,7 @@ Then I flipped the range hood fan on. Almost immediately, plumes of white steam 
     Your browser does not support embedded video.
   </video>
   <figcaption>
-    Turn sound on to hear the range hood switch click on (~0:03) and back off (~0:12). Mist appears within about a second of the fan starting and clears just as quickly once it stops.
+    Turn sound on to hear the range fan switch click on (~0:03) and back off (~0:12). Mist appears within about a second of the fan starting and clears just as quickly once it stops.
   </figcaption>
 </figure>
 
@@ -65,17 +65,17 @@ Because the pot isn't actually sitting in $20^\circ\text{C}$ room air—it's sit
 
 That rising warm sheath pushes the local mixing temperature right past the $54^\circ\text{C}$ cutoff. Mix $78^\circ\text{C}$ saturated vapor from the water surface into $58^\circ\text{C}$ burner-warmed air, and the relative humidity along the mixing line tops out at **99.8%**. It never crosses 100%, so the vapor disperses invisibly.
 
-Now flip on the range hood fan.
+Now flip on the range's built-in downdraft fan.
 
 <PotFlowDiagram />
 
-The hood's suction pulls $20^\circ\text{C}$ kitchen air horizontally across the stovetop, sweeping away that hot burner sheath and slamming cool room air directly into the humid layer over the pot. Suddenly the exact same $78^\circ\text{C}$ water surface is mixing along the much shallower chord to $20^\circ\text{C}$—peaking past **210% relative humidity**. Instant miniature cloud.
+Because the vent sits right next to the burner at cooktop level, its suction pulls $20^\circ\text{C}$ kitchen air horizontally right across the top of the pot and down into the island—sweeping away that hot burner sheath and slamming cool room air directly into the humid layer over the water. Suddenly the exact same $78^\circ\text{C}$ water surface is mixing along the much shallower chord to $20^\circ\text{C}$—peaking past **210% relative humidity**. Instant miniature cloud.
 
 ## Two Fluid-Dynamics Assists
 
 Pulling cool air across the rim does the heavy lifting, but two subtle transport effects pile on in the same direction:
 
-1. **Forced convection thins the boundary layer.** Watch the reflection of the overhead range light on the water surface in the video: mirror-calm with the fan off, rippling as soon as the fan ramps up. Sweeping air across the pot thins the stagnant diffusive boundary layer right above the water, cranking up the evaporation rate so more fresh vapor enters the mixing zone right at the rim.
+1. **Forced convection thins the boundary layer.** Watch the reflection of the overhead light on the water surface in the video: mirror-calm with the fan off, rippling as soon as the fan ramps up. Sweeping air horizontally across the pot thins the stagnant diffusive boundary layer right above the water, cranking up the evaporation rate so more fresh vapor enters the mixing zone right at the rim.
 2. **The Lewis number nudge.** In still, diffusion-dominated air, water vapor actually diffuses a smidge faster than heat—the Lewis number $\text{Le} = \alpha / D \approx 0.85 < 1$. Without stirring, moisture leaks away slightly faster than heat cools down, tilting the mixing path *below* our ideal straight chord and working against condensation. Once the fan kicks up turbulent eddies, eddy transport moves heat and vapor at essentially the same rate ($\text{Le}_t \approx 1$), locking in the supersaturated mixing chord.
 
 ## A Couple Quick Sanity Checks
@@ -83,7 +83,7 @@ Pulling cool air across the rim does the heavy lifting, but two subtle transport
 <aside class="aside">
   <span class="aside-label">Sanity Check 1 · Could it be fan suction (pressure drop)?</span>
 
-  Could the range hood be dropping the local air pressure enough to cause adiabatic expansion cooling, like a cloud chamber? A residential range hood generates at most $\Delta P \approx 50\text{–}100\text{ Pa}$ of suction near the stovetop—less than 0.1% of atmospheric pressure ($101{,}325\text{ Pa}$). For air ($\gamma = 1.4$), the resulting temperature drop is:
+  Could the downdraft vent be dropping the local air pressure enough to cause adiabatic expansion cooling, like a cloud chamber? A residential range vent generates at most $\Delta P \approx 50\text{–}100\text{ Pa}$ of suction across the stovetop—less than 0.1% of atmospheric pressure ($101{,}325\text{ Pa}$). For air ($\gamma = 1.4$), the resulting temperature drop is:
 
   $$
   \Delta T \approx T_0\left(\frac{\gamma - 1}{\gamma}\right)\frac{\Delta P}{P_0} \approx 300\text{ K} \times 0.286 \times \frac{100}{101{,}325} \approx 0.08^\circ\text{C}
@@ -94,7 +94,7 @@ Pulling cool air across the rim does the heavy lifting, but two subtle transport
 
 <aside class="aside">
   <span class="aside-label">Sanity Check 2 · Does the ~1-second lag make sense?</span>
-  In the video, wisps appear about $0.5\text{–}1.5\text{ s}$ after the switch clicks on and clear out about $1\text{–}1.5\text{ s}$ after it clicks off. For a ~20 cm pot swept by a modest $0.3\text{–}0.5\text{ m/s}$ hood draft, the advection transit time across the rim is $\tau \approx L/U \approx 0.4\text{–}0.7\text{ s}$—right in line with what we see once you add a fraction of a second for the fan blades to spin up and down.
+  In the video, wisps appear about $0.5\text{–}1.5\text{ s}$ after the switch clicks on and clear out about $1\text{–}1.5\text{ s}$ after it clicks off. For a ~20 cm pot swept by a modest $0.3\text{–}0.5\text{ m/s}$ cross-draft into the vent, the advection transit time across the rim is $\tau \approx L/U \approx 0.4\text{–}0.7\text{ s}$—right in line with what we see once you add a fraction of a second for the fan blades to spin up and down.
 </aside>
 
 Just to double-check the numbers behind Figure 1, here's the quick Python script that computes the critical temperature and peak supersaturation along both mixing chords:
