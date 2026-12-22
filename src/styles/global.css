@@ -580,6 +580,11 @@ html[data-theme="dark"] .astro-code span {
   margin: 0 auto;
 }
 
+.prose video.portrait-video {
+  max-width: min(100%, 360px);
+  background-color: #0e0e0d;
+}
+
 .prose .diagram-frame {
   padding: 1.25rem;
   background-color: var(--surface);
