@@ -17,6 +17,8 @@ for (const post of sortedPosts) {
   group.push(post);
   postsByYear.set(year, group);
 }
+
+const isVideoPreview = (src: string) => /\.(mp4|webm)$/i.test(src);
 ---
 
 <BaseLayout title="Warning: Science Content" currentPath="writing">
@@ -35,30 +37,72 @@ for (const post of sortedPosts) {
             {year}
           </h2>
           <ul class="post-list">
-            {posts.map((post) => (
-              <li class="post-item">
-                <a
-                  href={withBase(`/posts/${post.id}`)}
-                  class="post-item-link"
-                >
-                  <div class="post-item-header">
-                    <h3 class="post-item-title">{post.data.title}</h3>
-                    <time
-                      class="post-item-date"
-                      datetime={post.data.pubDate.toISOString()}
-                    >
-                      {formatShortDate(post.data.pubDate)}
-                    </time>
-                  </div>
-                  <p class="post-item-desc">{post.data.description}</p>
-                  <div class="post-item-meta">
-                    <span class="post-category">{post.data.category}</span>
-                    <span>&middot;</span>
-                    <span>{estimateReadingTime(post.body)}</span>
-                  </div>
-                </a>
-              </li>
-            ))}
+            {posts.map((post) => {
+              const preview = post.data.preview;
+              return (
+                <li class="post-item">
+                  <a
+                    href={withBase(`/posts/${post.id}`)}
+                    class={`post-item-link${preview ? ' has-preview' : ''}`}
+                  >
+                    <div class="post-item-content">
+                      <div class="post-item-header">
+                        <h3 class="post-item-title">{post.data.title}</h3>
+                        <time
+                          class="post-item-date"
+                          datetime={post.data.pubDate.toISOString()}
+                        >
+                          {formatShortDate(post.data.pubDate)}
+                        </time>
+                      </div>
+                      <p class="post-item-desc">{post.data.description}</p>
+                      <div class="post-item-meta">
+                        <span class="post-category">{post.data.category}</span>
+                        <span>&middot;</span>
+                        <span>{estimateReadingTime(post.body)}</span>
+                      </div>
+                    </div>
+
+                    {preview && (
+                      <div class="post-item-media">
+                        {isVideoPreview(preview.src) ? (
+                          <video
+                            class="preview-loop"
+                            autoplay
+                            loop
+                            muted
+                            playsinline
+                            preload="metadata"
+                            poster={
+                              preview.poster
+                                ? withBase(preview.poster)
+                                : undefined
+                            }
+                            aria-label={preview.alt}
+                          >
+                            <source
+                              src={withBase(preview.src)}
+                              type={
+                                preview.src.endsWith('.webm')
+                                  ? 'video/webm'
+                                  : 'video/mp4'
+                              }
+                            />
+                          </video>
+                        ) : (
+                          <img
+                            src={withBase(preview.src)}
+                            alt={preview.alt}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        )}
+                      </div>
+                    )}
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))
@@ -83,4 +127,13 @@ for (const post of sortedPosts) {
       Visit Archive &#8599;
     </a>
   </section>
+
+  <script is:inline>
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll('video.preview-loop').forEach((v) => {
+        v.removeAttribute('autoplay');
+        v.pause();
+      });
+    }
+  </script>
 </BaseLayout>

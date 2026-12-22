@@ -239,8 +239,44 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
 
 .post-item-link {
   display: block;
-  padding: 1.35rem 0;
+  padding: 1.5rem 0;
   text-decoration: none;
+}
+
+.post-item-link.has-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.post-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.post-item-media {
+  flex-shrink: 0;
+  width: 210px;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  background-color: var(--surface);
+}
+
+.post-item-media img,
+.post-item-media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 280ms ease;
+}
+
+.post-item-link:hover .post-item-media img,
+.post-item-link:hover .post-item-media video {
+  transform: scale(1.03);
 }
 
 .post-item-link:hover .post-item-title {
@@ -731,6 +767,17 @@ html[data-theme="dark"] .astro-code span {
 
   .site-header {
     margin-bottom: 2.25rem;
+  }
+
+  .post-item-link.has-preview {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .post-item-media {
+    width: 100%;
+    aspect-ratio: 16 / 10;
   }
 
   .post-nav-next {

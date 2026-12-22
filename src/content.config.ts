@@ -17,6 +17,13 @@ const posts = defineCollection({
         author: z.string(),
       })
       .optional(),
+    preview: z
+      .object({
+        src: z.string(),
+        poster: z.string().optional(),
+        alt: z.string(),
+      })
+      .optional(),
     draft: z.boolean().default(false),
   }),
 });

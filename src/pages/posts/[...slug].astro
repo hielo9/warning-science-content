@@ -22,12 +22,18 @@ export async function getStaticPaths() {
 const { post, newerPost, olderPost } = Astro.props;
 const { Content } = await render(post);
 const readingTime = estimateReadingTime(post.body);
+const ogImage =
+  post.data.preview?.poster ??
+  (post.data.preview && !/\.(mp4|webm)$/i.test(post.data.preview.src)
+    ? post.data.preview.src
+    : undefined);
 ---
 
 <BaseLayout
   title={post.data.title}
   description={post.data.description}
   currentPath="writing"
+  ogImage={ogImage}
 >
   <a href={withBase('/')} class="back-link">&larr; All writing</a>
 
