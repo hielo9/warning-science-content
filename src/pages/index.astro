@@ -1,0 +1,86 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../lib/paths';
+import { estimateReadingTime, formatShortDate } from '../lib/readingTime';
+
+const allPosts = await getCollection('posts', ({ data }) => !data.draft);
+const sortedPosts = allPosts.sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+// Group posts by publication year
+const postsByYear = new Map<number, typeof sortedPosts>();
+for (const post of sortedPosts) {
+  const year = post.data.pubDate.getUTCFullYear();
+  const group = postsByYear.get(year) ?? [];
+  group.push(post);
+  postsByYear.set(year, group);
+}
+---
+
+<BaseLayout title="Warning: Science Content" currentPath="writing">
+  <h1 class="intro-statement">
+    Everyday physics, fluid dynamics, back-of-the-envelope math, and occasional
+    hardware tinkering.
+  </h1>
+
+  {
+    sortedPosts.length === 0 ? (
+      <p style="color: var(--muted);">New posts coming soon.</p>
+    ) : (
+      Array.from(postsByYear.entries()).map(([year, posts]) => (
+        <section class="year-group" aria-labelledby={`year-${year}`}>
+          <h2 id={`year-${year}`} class="year-heading">
+            {year}
+          </h2>
+          <ul class="post-list">
+            {posts.map((post) => (
+              <li class="post-item">
+                <a
+                  href={withBase(`/posts/${post.id}`)}
+                  class="post-item-link"
+                >
+                  <div class="post-item-header">
+                    <h3 class="post-item-title">{post.data.title}</h3>
+                    <time
+                      class="post-item-date"
+                      datetime={post.data.pubDate.toISOString()}
+                    >
+                      {formatShortDate(post.data.pubDate)}
+                    </time>
+                  </div>
+                  <p class="post-item-desc">{post.data.description}</p>
+                  <div class="post-item-meta">
+                    <span class="post-category">{post.data.category}</span>
+                    <span>&middot;</span>
+                    <span>{estimateReadingTime(post.body)}</span>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    )
+  }
+
+  <section class="archive-callout" aria-label="Original blog archive">
+    <div>
+      <h2>Looking for the original 2010&ndash;2020 posts?</h2>
+      <p>
+        <em>Outfoxed Odds</em>, <em>Feynman Sprinkler</em>,{' '}
+        <em>Oven Diagnostics</em>, and all the <em>Mythbusters</em> breakdowns
+        still live untouched on the classic blog.
+      </p>
+    </div>
+    <a
+      href="https://blog.warningsciencecontent.com"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="archive-callout-link"
+    >
+      Visit Archive &#8599;
+    </a>
+  </section>
+</BaseLayout>
