@@ -1,0 +1,131 @@
+---
+title: "All-Day Rainbow Zones (Draft)"
+description: "TODO: One- or two-sentence summary for the homepage and RSS feed."
+pubDate: 2026-12-23
+category: "Everyday Science"
+tags: ["optics", "astronomy", "geometry", "rainbows", "latitude"]
+draft: true
+---
+
+import RainbowGeometryDiagram from '../../components/RainbowGeometryDiagram.astro';
+import RainbowWorldMap from '../../components/RainbowWorldMap.astro';
+import RainbowCalendarChart from '../../components/RainbowCalendarChart.astro';
+
+{/*
+  =====================================================================
+  DRAFT SCAFFOLD — Diagrams, equations, and verified numbers are ready.
+  Replace the TODO blocks below with your own narration, and flip
+  `draft: false` when you're ready to publish!
+  =====================================================================
+*/}
+
+> **[TODO — Opening hook]:** Introduce the observation: seeing a rainbow requires droplets + the right sun angle, so when the sun is too high, no sky rainbow is possible—which raises the question: where on Earth (and when during the year) does the sun stay low enough that a rainbow is possible *any time of day*?
+
+## Why 42° Is the Magic Cutoff
+
+> **[TODO — Brief intuition]:** Explain the antisolar point (directly opposite the sun) and how the rainbow forms a 42° cone around it. Optional: mention the quick Descartes derivation below (or keep it in an aside if you want to keep the main flow lighter).
+
+For a spherical water droplet with refractive index $n$, a ray entering at incidence angle $\theta_i$ and refracting at $\theta_r = \arcsin(\sin\theta_i / n)$ exits after one internal reflection at a deflection angle from the antisolar axis of $\alpha(\theta_i) = 4\theta_r - 2\theta_i$. Setting $d\alpha / d\theta_i = 0$ gives the Descartes caustic condition:
+
+$$
+\cos\theta_i = \sqrt{\frac{n^2 - 1}{3}}
+$$
+
+Plugging in $n \approx 1.331$ (red, 650 nm) through $n \approx 1.343$ (violet, 400 nm) concentrates light right at $\alpha_R \approx 42.4^\circ$ (red) to $40.7^\circ$ (violet)—conventionally rounded to **$42^\circ$**.
+
+Because the antisolar axis points downward at $-\theta_\odot$ below the horizon, the highest point (apex) of the primary rainbow above a flat horizon is simply:
+
+$$
+h_{\text{apex}} = 42^\circ - \theta_\odot
+$$
+
+So a sky rainbow is possible whenever the sun is above the horizon *and* below $42^\circ$:
+
+$$
+0^\circ < \theta_\odot < 42^\circ
+$$
+
+<RainbowGeometryDiagram />
+
+## Checking Solar Noon Across Latitude and Season
+
+> **[TODO — Connect to solar noon]:** If even *solar noon* (the highest the sun gets all day) stays below 42°—while still rising above 0°—then a rainbow is geometrically possible all day long.
+
+At latitude $\phi$ and solar declination $\delta$ (which swings between $-\varepsilon \approx -23.44^\circ$ at the December solstice and $+\varepsilon \approx +23.44^\circ$ at the June solstice), the sun's maximum altitude at solar noon is:
+
+$$
+\theta_{\text{noon}}(\phi, \delta) = 90^\circ - |\phi - \delta|
+$$
+
+Requiring $0^\circ < \theta_{\text{noon}} < 42^\circ$ turns cleanly into a constraint on the noon zenith angle $|\phi - \delta|$:
+
+$$
+48^\circ < |\phi - \delta| < 90^\circ
+$$
+
+## Five All-Day Rainbow Zones Around the World
+
+> **[TODO — Walk through the zones on the map]:** Using $|\delta| \le \varepsilon = 23.44^\circ$, four crisp latitude boundaries fall right out of the inequality:
+> - **Zone 1 ($|\phi| < 48^\circ - \varepsilon = 24.56^\circ$):** Never all-day (0 days/yr). Even at winter solstice, the noon sun climbs above 42° (e.g., Honolulu at 21.3°N: rainbow paradise in morning/evening, never at noon).
+> - **Zone 2 ($24.56^\circ \le |\phi| < 48.0^\circ$):** Winter all-day window (1 to ~182 days/yr, centered on winter solstice).
+> - **Zone 3 ($48.0^\circ \le |\phi| < 90^\circ - \varepsilon = 66.56^\circ$):** Majority of the year (> half the year, climbing up to ~288–292 days right at the Polar Circles).
+> - **Zone 4 ($66.56^\circ \le |\phi| < 48^\circ + \varepsilon = 71.44^\circ$):** The polar fringe—you still get a brief summer midday dead zone *and* you lose winter days to polar night.
+> - **Zone 5 ($|\phi| \ge 71.44^\circ$):** Every single sunlit day is an all-day rainbow day (noon sun *never* exceeds 42°)—including **24-hour Midnight Sun rainbows** in summer, balanced by winter polar night.
+
+<RainbowWorldMap />
+
+## Mapping the Calendar—and a Surprise Twin Peak
+
+> **[TODO — Discuss the phase diagram & twin-peak twist]:**
+> - Left panel shows *when* each latitude is in each regime across the calendar.
+> - Right panel shows total all-day rainbow days per year—notice the **unexpected dip** between 66.6° and 71.4° (polar night turns on rapidly right past 66.6° while the summer midday gap shuts off rapidly right near 71.4°).
+> - **Bonus Kepler's-2nd-Law nugget:** Because Earth is at *aphelion* (moving slower) in July and *perihelion* (moving faster) in January, Northern summer lasts ~7 days longer than Northern winter. That makes the Northern Hemisphere champion **71.5°N (292 days/yr)** slightly beat the Arctic Circle (**66.6°N, 288 days/yr**), while in the Southern Hemisphere it flips—the Antarctic Circle (**66.5°S, 292 days/yr**) beats **71.4°S (285 days/yr)**!
+
+<RainbowCalendarChart />
+
+| Location | Latitude | All-Day Rainbow Days | Midday Gap Days | Polar Night | 24h Midnight Sun Days |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Honolulu, HI | 21.3°N | 0 | 365 | 0 | 0 |
+| Miami, FL | 25.8°N | 36 | 329 | 0 | 0 |
+| San Francisco, CA | 37.8°N | 125 | 240 | 0 | 0 |
+| New York, NY | 40.7°N | 141 | 224 | 0 | 0 |
+| Seattle, WA | 47.6°N | 177 | 188 | 0 | 0 |
+| London, UK | 51.5°N | 197 | 168 | 0 | 0 |
+| Anchorage, AK | 61.2°N | 250 | 115 | 0 | 0 |
+| Reykjavik, Iceland | 64.1°N | 270 | 95 | 0 | 0 |
+| Arctic Circle | 66.6°N | 288 | 77 | 0 | 0 |
+| Tromsø, Norway | 69.6°N | 261 | 47 | 57 | 14 |
+| Utqiaġvik, AK | 71.3°N | 281 | 13 | 71 | 63 |
+| Svalbard, Norway | 78.2°N | 248 | 0 | 117 | 123 |
+| Ushuaia, Argentina | 54.8°S | 222 | 143 | 0 | 0 |
+
+## Caveats & Fun Edge Cases
+
+> **[TODO — Pick whichever caveats you want to keep/ Riff on]:**
+> - **Liquid rain required!** At 71°N–78°N, winter/shoulder "all-day rainbow" geometry doesn't help much when precipitation falls as snow—though Arctic summers (like Svalbard & Utqiaġvik) really do get liquid rain during Midnight Sun!
+> - **Secondary rainbow ($\sim 51^\circ$):** Two internal reflections give $\cos\theta_i = \sqrt{(n^2 - 1)/8} \implies \alpha_{R2} \approx 50.4^\circ\text{–}53.5^\circ$. If you count a faint secondary bow, every boundary shifts equatorward by ~9° ($15.6^\circ$, $39^\circ$, $62.4^\circ$).
+> - **High vantage points / sprinklers / waterfalls:** The 42° cutoff assumes a flat horizon. Stand on a mountain ridge, look down into a canyon or waterfall mist, or fly in a plane, and you can see rainbows (even full 360° circular ones) at high noon!
+> - **Atmospheric refraction & solar disk width:** Refraction (~0.57°) and the Sun's ~0.27° angular radius extend sunrise/sunset slightly, adding a few extra sunlit days near the Polar Circles.
+
+```python
+import math
+
+def solar_declination_deg(day_of_year: int) -> float:
+    """Spencer/NOAA Fourier approximation for solar declination (degrees)."""
+    g = 2.0 * math.pi * day_of_year / 365.0
+    d = (
+        0.006918
+        - 0.399912 * math.cos(g) + 0.070257 * math.sin(g)
+        - 0.006758 * math.cos(2 * g) + 0.000907 * math.sin(2 * g)
+        - 0.002697 * math.cos(3 * g) + 0.001480 * math.sin(3 * g)
+    )
+    return math.degrees(d)
+
+decls = [solar_declination_deg(d) for d in range(365)]
+
+def all_day_rainbow_days(lat: float, cutoff: float = 42.0) -> int:
+    return sum(1 for d in decls if 0.0 < (90.0 - abs(lat - d)) < cutoff)
+
+for name, lat in [("Honolulu", 21.3), ("Seattle", 47.6), ("Arctic Circle", 66.56), ("71.5°N", 71.5)]:
+    print(f"{name:14s}: {all_day_rainbow_days(lat)} days/year")
+```
