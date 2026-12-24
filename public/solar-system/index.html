@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Livermore Scale Solar System — Interactive Orbital Ring Map</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              DEFAULT: '#1B365D',
+              dark: '#122542',
+              light: '#2A4B7C',
+            },
+            gold: {
+              DEFAULT: '#C88A2E',
+              light: '#FBF5EA',
+              dark: '#A46F1F',
+            },
+            canvas: '#F8F7F4',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Leaflet CSS (unpkg CDN) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <style>
+    /* Base reset & typography */
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8F7F4;
+      color: #1E293B;
+      overflow: hidden;
+    }
+
+    /* Map container */
+    #map {
+      width: 100%;
+      height: 100%;
+      background-color: #E8E6E1;
+      z-index: 1;
+    }
+
+    /* Optional Soft / Muted Map Tint for proposal screenshots */
+    #map.muted-tiles .leaflet-tile-pane {
+      filter: saturate(0.35) brightness(1.04) contrast(0.95);
+      transition: filter 0.25s ease;
+    }
+
+    /* Custom Glowing Sun SVG Marker */
+    .sun-marker-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+    }
+    .sun-svg {
+      width: 28px;
+      height: 28px;
+      filter: drop-shadow(0 0 8px rgba(245, 176, 65, 0.85));
+    }
+    .sun-pill {
+      position: absolute;
+      left: 32px;
+      top: 50%;
+      transform: translateY(-50%);
+      white-space: nowrap;
+      background-color: #1B365D;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.24);
+      pointer-events: none;
+    }
+
+    /* Orbital ring north-pole pill labels */
+    .ring-label-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(4px);
+      color: #1B365D;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      border: 1.5px solid var(--ring-color, #1B365D);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .ring-label-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background-color: var(--ring-color, #1B365D);
+      flex-shrink: 0;
+    }
+
+    /* Clean styling for Leaflet controls */
+    .leaflet-control-zoom {
+      border: 1px solid rgba(27, 54, 93, 0.15) !important;
+      border-radius: 10px !important;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+    }
+    .leaflet-control-zoom a {
+      color: #1B365D !important;
+      background-color: rgba(255, 255, 255, 0.96) !important;
+      width: 32px !important;
+      height: 32px !important;
+      line-height: 32px !important;
+      font-weight: 600 !important;
+    }
+    .leaflet-control-zoom a:hover {
+      background-color: #F1F5F9 !important;
+    }
+
+    /* Imperial scale bar styling */
+    .leaflet-control-scale {
+      margin-left: 62px !important;
+      margin-bottom: 14px !important;
+    }
+    .leaflet-control-scale-line {
+      background: rgba(255, 255, 255, 0.94) !important;
+      border: 2px solid #1B365D !important;
+      border-top: none !important;
+      color: #1B365D !important;
+      font-family: 'Inter', sans-serif !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      padding: 2px 6px !important;
+      border-radius: 0 0 4px 4px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
+
+    /* Leaflet popup & tooltip refinement */
+    .leaflet-popup-content-wrapper {
+      border-radius: 12px !important;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16) !important;
+      border: 1px solid rgba(27, 54, 93, 0.1);
+      padding: 0 !important;
+    }
+    .leaflet-popup-content {
+      margin: 12px 14px !important;
+      font-family: 'Inter', sans-serif !important;
+    }
+    .leaflet-tooltip {
+      border-radius: 8px !important;
+      font-family: 'Inter', sans-serif !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      color: #1B365D !important;
+      border: 1px solid rgba(27, 54, 93, 0.15) !important;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14) !important;
+    }
+
+    /* Clean Presentation Mode overrides */
+    body.clean-mode .leaflet-control-zoom,
+    body.clean-mode .leaflet-control-attribution {
+      display: none !important;
+    }
+
+    /* Custom subtle scrollbar for sidebar */
+    .sidebar-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(27, 54, 93, 0.18);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex overflow-hidden bg-canvas text-slate-800">
+
+  <!-- Collapsible Left Control Panel -->
+  <aside
+    id="sidebar"
+    class="fixed md:relative z-30 top-0 left-0 h-full w-[320px] max-w-[88vw] bg-white/95 backdrop-blur-md border-r border-slate-200/90 shadow-xl md:shadow-sm flex flex-col transition-transform duration-300 ease-out"
+  >
+    <!-- Sidebar Header -->
+    <div class="px-4 pt-4 pb-3 border-b border-slate-200/80 bg-canvas/70">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-gold">1 : 913,845,000 Scale</p>
+          <h1 class="text-[15px] font-bold text-navy leading-tight mt-0.5">The Livermore Scale Solar System</h1>
+          <p class="text-[11px] text-slate-500 mt-0.5">Livermorium Plaza 5-ft Granite Sun</p>
+        </div>
+        <button
+          id="btn-collapse-sidebar"
+          type="button"
+          title="Collapse panel"
+          class="p-1.5 rounded-lg text-slate-500 hover:text-navy hover:bg-slate-100 transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- View Presets (Segmented Tabs) -->
+      <div class="mt-3 grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/70" role="tablist">
+        <button
+          id="preset-inner"
+          type="button"
+          data-preset="inner"
+          class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-all bg-navy text-white shadow-sm"
+        >
+          Inner Planets
+        </button>
+        <button
+          id="preset-outer"
+          type="button"
+          data-preset="outer"
+          class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-all text-slate-600 hover:text-navy"
+        >
+          Outer Planets
+        </button>
+        <button
+          id="preset-all"
+          type="button"
+          data-preset="all"
+          class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-all text-slate-600 hover:text-navy"
+        >
+          All Rings
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Controls Body -->
+    <div class="flex-1 overflow-y-auto sidebar-scroll px-4 py-3 space-y-4">
+
+      <!-- Basemap & Visual Controls -->
+      <section>
+        <div class="flex items-center justify-between mb-1.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Basemap Layer</h2>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-basemap="gstreets" class="basemap-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border text-left transition-all border-navy bg-navy/5 text-navy">
+            Google Streets
+          </button>
+          <button type="button" data-basemap="ghybrid" class="basemap-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium border text-left transition-all border-slate-200 text-slate-600 hover:border-slate-300">
+            Google Hybrid
+          </button>
+          <button type="button" data-basemap="gsat" class="basemap-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium border text-left transition-all border-slate-200 text-slate-600 hover:border-slate-300">
+            Google Satellite
+          </button>
+          <button type="button" data-basemap="osm" class="basemap-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium border text-left transition-all border-slate-200 text-slate-600 hover:border-slate-300">
+            OpenStreetMap
+          </button>
+          <button type="button" data-basemap="esri" class="basemap-btn col-span-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border text-left transition-all border-slate-200 text-slate-600 hover:border-slate-300">
+            Esri Light Gray <span class="text-slate-400 font-normal">(Clean Proposal)</span>
+          </button>
+        </div>
+
+        <!-- Muted Tint & Label Toggles -->
+        <div class="mt-2.5 pt-2 border-t border-slate-100 space-y-1.5">
+          <label class="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer select-none">
+            <input id="toggle-muted-tint" type="checkbox" class="rounded border-slate-300 text-navy focus:ring-navy" />
+            <span>Soft / Muted Map Tint <span class="text-slate-400">(rings pop)</span></span>
+          </label>
+          <label class="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer select-none">
+            <input id="toggle-orbital-bands" type="checkbox" checked class="rounded border-slate-300 text-navy focus:ring-navy" />
+            <span>Orbital range bands <span class="text-slate-400">(perihelion–aphelion)</span></span>
+          </label>
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer select-none">
+              <input id="toggle-ring-labels" type="checkbox" checked class="rounded border-slate-300 text-navy focus:ring-navy" />
+              <span>Ring labels</span>
+            </label>
+            <label class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer select-none">
+              <input id="toggle-sun-label" type="checkbox" checked class="rounded border-slate-300 text-navy focus:ring-navy" />
+              <span>Sun label</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Locked Sun Fountain Anchor Info -->
+      <section class="rounded-xl bg-canvas border border-slate-200/80 p-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-navy">Sun Fountain Anchor</span>
+          <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+            <svg class="w-3 h-3 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            Locked
+          </span>
+        </div>
+        <p class="mt-1 text-[11px] text-slate-600">Livermorium Plaza 5-ft Water Ball</p>
+        <p id="sun-coords-display" class="mt-0.5 text-[10px] text-slate-500 font-mono">
+          37.682077, -121.768043
+        </p>
+      </section>
+
+      <!-- Orbital Rings List -->
+      <section>
+        <div class="flex items-center justify-between mb-1.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Orbital Rings</h2>
+          <span class="text-[10px] text-slate-400">Click name to zoom</span>
+        </div>
+
+        <div class="space-y-2.5">
+          <!-- Inner Planets -->
+          <div>
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-gold mb-1">Inner Planets (210 – 819 ft)</div>
+            <div id="inner-planet-list" class="space-y-1"></div>
+          </div>
+
+          <!-- Outer Planets -->
+          <div>
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-navy/70 mb-1">Outer Planets (0.53 – 4.02 mi)</div>
+            <div id="outer-planet-list" class="space-y-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Click-to-Measure & Sightline Readout -->
+      <section class="rounded-xl bg-white border border-slate-200/90 p-3 shadow-xs">
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="text-[11px] font-bold uppercase tracking-wider text-navy">Sightline &amp; Distance Inspector</h2>
+          <button id="btn-clear-measure" type="button" class="hidden text-[10px] font-semibold text-rose-600 hover:underline">Clear Line</button>
+        </div>
+        <p id="measure-empty" class="text-[11px] text-slate-500 leading-relaxed">
+          Click anywhere on the map to draw a dashed sightline from the Livermorium Plaza water ball and inspect exact distance, bearing, nearest ring, and Sun angular size.
+        </p>
+        <div id="measure-readout" class="hidden space-y-1.5 text-[11px]">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-canvas rounded-lg p-1.5 border border-slate-100">
+              <div class="text-[10px] text-slate-400">Distance</div>
+              <div id="m-dist" class="font-bold text-navy"></div>
+            </div>
+            <div class="bg-canvas rounded-lg p-1.5 border border-slate-100">
+              <div class="text-[10px] text-slate-400">Bearing</div>
+              <div id="m-bearing" class="font-bold text-navy"></div>
+            </div>
+          </div>
+          <div class="bg-gold-light/70 rounded-lg p-2 border border-gold/20">
+            <div class="text-[10px] text-gold-dark font-semibold">Nearest Orbital Ring</div>
+            <div id="m-nearest" class="font-semibold text-slate-800"></div>
+          </div>
+          <div class="text-[11px] text-slate-600">
+            <span class="text-slate-400">5-ft Sun appears:</span>
+            <span id="m-angle" class="font-semibold text-navy"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Sidebar Footer Actions -->
+    <div class="p-3 border-t border-slate-200/80 bg-canvas/80 space-y-2">
+      <button
+        id="btn-clean-mode"
+        type="button"
+        class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-navy-dark shadow-sm transition-colors"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span>Clean View (Screenshot Mode)</span>
+      </button>
+
+      <button
+        id="btn-export-kml"
+        type="button"
+        class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white text-navy border border-slate-300 text-xs font-semibold hover:bg-slate-50 transition-colors"
+      >
+        <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span>Download KML (Google Earth / My Maps)</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Map Viewport -->
+  <main class="relative flex-1 h-full w-full overflow-hidden">
+    <!-- Expand Sidebar Floating Button (when collapsed) -->
+    <button
+      id="btn-expand-sidebar"
+      type="button"
+      title="Open controls"
+      class="hidden fixed md:absolute top-3 left-3 z-20 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/95 backdrop-blur-md text-navy border border-slate-200 shadow-md text-xs font-semibold hover:bg-slate-50 transition-all"
+    >
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+      <span>Controls</span>
+    </button>
+
+    <!-- Presentation / Clean Mode Title Banner (Top-Left) -->
+    <div
+      id="clean-title-banner"
+      class="hidden absolute top-4 left-4 z-20 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl px-4 py-2.5 shadow-lg pointer-events-none"
+    >
+      <div id="clean-banner-title" class="text-sm md:text-base font-bold tracking-tight text-navy">
+        LIVERMORE SOLAR SYSTEM: INNER PLANET RINGS (210 – 819 ft)
+      </div>
+      <div class="text-[11px] text-slate-500 mt-0.5">
+        Centered on Livermorium Plaza Water Ball (5-ft Sun) &bull; Scale 1 : 913,845,000
+      </div>
+    </div>
+
+    <!-- Presentation / Clean Mode Exit Button (Top-Right) -->
+    <button
+      id="btn-exit-clean"
+      type="button"
+      class="hidden absolute top-4 right-4 z-20 px-3.5 py-2 rounded-xl bg-navy/90 hover:bg-navy text-white text-xs font-semibold shadow-lg backdrop-blur-md transition-all"
+    >
+      Exit Clean View
+    </button>
+
+    <!-- Bottom-Left North Arrow Badge (always visible, pairs with Leaflet scale bar) -->
+    <div
+      id="north-badge"
+      class="absolute bottom-3.5 left-3.5 z-20 w-9 h-9 rounded-xl bg-white/92 backdrop-blur-sm border border-navy/20 shadow-sm flex flex-col items-center justify-center pointer-events-none select-none"
+      aria-label="North arrow"
+    >
+      <span class="text-[9px] font-bold text-navy leading-none">N</span>
+      <svg class="w-3.5 h-3.5 text-navy mt-0.5" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2L17 20L12 16.5L7 20L12 2Z" />
+      </svg>
+    </div>
+
+    <!-- Subtle Toast Notification -->
+    <div
+      id="toast"
+      class="hidden absolute bottom-4 right-4 z-30 px-3.5 py-2 rounded-xl bg-navy text-white text-xs font-medium shadow-lg transition-opacity duration-300"
+    ></div>
+
+    <!-- Leaflet Map Canvas -->
+    <div id="map"></div>
+  </main>
+
+  <!-- Leaflet JS (unpkg CDN) -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS & EXACT PLANET DATA (1 : 913,845,000 scale, 60-in Sun)
+      // =========================================================================
+      const DEFAULT_SUN_LAT = 37.682077;
+      const DEFAULT_SUN_LNG = -121.768043;
+      const SUN_DIAMETER_FT = 5.0;
+      const REAL_SUN_DEG = 0.533;
+      const EARTH_RADIUS_M = 6371008.8;
+      const METERS_PER_FOOT = 0.3048;
+      const FEET_PER_MILE = 5280;
+
+      const sunLat = DEFAULT_SUN_LAT;
+      const sunLng = DEFAULT_SUN_LNG;
+
+      // Orbital eccentricities (NASA/JPL J2000) define exact perihelion a(1-e)
+      // and aphelion a(1+e) placement bands around each mean orbital distance.
+      const PLANETS = [
+        // Inner Planets
+        {
+          id: 'mercury',
+          name: 'Mercury',
+          group: 'inner',
+          distFt: 209.67,
+          distM: 63.907,
+          eccentricity: 0.20563,
+          minDistFt: 166.55,
+          maxDistFt: 252.78,
+          minDistM: 50.766,
+          maxDistM: 77.048,
+          diameter: '0.21 in',
+          comparison: 'Peppercorn',
+          color: '#B47A44',
+          dashed: false,
+          labelText: 'Mercury — 210 ft (167–253 ft)',
+        },
+        {
+          id: 'venus',
+          name: 'Venus',
+          group: 'inner',
+          distFt: 388.69,
+          distM: 118.473,
+          eccentricity: 0.00677,
+          minDistFt: 386.06,
+          maxDistFt: 391.32,
+          minDistM: 117.671,
+          maxDistM: 119.275,
+          diameter: '0.52 in',
+          comparison: 'Small marble',
+          color: '#D49B2A',
+          dashed: false,
+          labelText: 'Venus — 389 ft (386–391 ft)',
+        },
+        {
+          id: 'earth',
+          name: 'Earth & Moon',
+          group: 'inner',
+          distFt: 537.61,
+          distM: 163.864,
+          eccentricity: 0.01671,
+          minDistFt: 528.63,
+          maxDistFt: 546.60,
+          minDistM: 161.126,
+          maxDistM: 166.602,
+          diameter: '0.55 in',
+          comparison: 'Marble; Moon 0.15 in, 16.6 in away',
+          color: '#2563EB',
+          dashed: false,
+          labelText: 'Earth & Moon — 538 ft (529–547 ft)',
+        },
+        {
+          id: 'mars',
+          name: 'Mars',
+          group: 'inner',
+          distFt: 819.32,
+          distM: 249.728,
+          eccentricity: 0.09341,
+          minDistFt: 742.79,
+          maxDistFt: 895.85,
+          minDistM: 226.401,
+          maxDistM: 273.055,
+          diameter: '0.29 in',
+          comparison: 'Green pea',
+          color: '#C2410C',
+          dashed: false,
+          labelText: 'Mars — 819 ft (743–896 ft)',
+        },
+        // Outer Planets
+        {
+          id: 'jupiter',
+          name: 'Jupiter',
+          group: 'outer',
+          distFt: 2797.19,
+          distM: 852.583,
+          eccentricity: 0.04890,
+          minDistFt: 2660.41,
+          maxDistFt: 2933.97,
+          minDistM: 810.892,
+          maxDistM: 894.274,
+          diameter: '6.16 in',
+          comparison: 'Small volleyball',
+          color: '#9A3412',
+          dashed: false,
+          labelText: 'Jupiter — 0.53 mi (0.50–0.56 mi)',
+        },
+        {
+          id: 'saturn',
+          name: 'Saturn',
+          group: 'outer',
+          distFt: 5128.27,
+          distM: 1563.096,
+          eccentricity: 0.05650,
+          minDistFt: 4838.52,
+          maxDistFt: 5418.01,
+          minDistM: 1474.781,
+          maxDistM: 1651.411,
+          diameter: '5.17 in + rings',
+          comparison: 'Softball / dinner plate w/ rings',
+          color: '#CA8A04',
+          dashed: false,
+          labelText: 'Saturn — 0.97 mi (0.92–1.03 mi)',
+        },
+        {
+          id: 'uranus',
+          name: 'Uranus',
+          group: 'outer',
+          distFt: 10311.37,
+          distM: 3142.907,
+          eccentricity: 0.04717,
+          minDistFt: 9824.99,
+          maxDistFt: 10797.76,
+          minDistM: 2994.656,
+          maxDistM: 3291.158,
+          diameter: '2.26 in',
+          comparison: 'Racquetball',
+          color: '#0891B2',
+          dashed: false,
+          labelText: 'Uranus — 1.95 mi (1.86–2.05 mi)',
+        },
+        {
+          id: 'neptune',
+          name: 'Neptune',
+          group: 'outer',
+          distFt: 16160.58,
+          distM: 4925.745,
+          eccentricity: 0.00859,
+          minDistFt: 16021.76,
+          maxDistFt: 16299.40,
+          minDistM: 4883.433,
+          maxDistM: 4968.057,
+          diameter: '2.09 in',
+          comparison: 'Billiard ball',
+          color: '#1D4ED8',
+          dashed: false,
+          labelText: 'Neptune — 3.06 mi (3.03–3.09 mi)',
+        },
+        {
+          id: 'pluto',
+          name: 'Pluto (opt.)',
+          group: 'outer',
+          distFt: 21251.75,
+          distM: 6477.535,
+          eccentricity: 0.24881,
+          minDistFt: 15964.11,
+          maxDistFt: 26539.40,
+          minDistM: 4865.860,
+          maxDistM: 8089.210,
+          diameter: '0.10 in',
+          comparison: 'Pinhead / mustard seed',
+          color: '#64748B',
+          dashed: true,
+          labelText: 'Pluto (opt.) — 4.02 mi (3.02–5.03 mi)',
+        },
+      ];
+
+      // =========================================================================
+      // 2. SPHERICAL GEODESIC MATH UTILITIES
+      // =========================================================================
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const toDeg = (rad) => (rad * 180) / Math.PI;
+
+      /**
+       * Spherical destination point given origin, bearing (deg), and distance (meters).
+       */
+      function destinationPoint(lat, lng, bearingDeg, distMeters) {
+        const angularDist = distMeters / EARTH_RADIUS_M;
+        const brng = toRad(bearingDeg);
+        const lat1 = toRad(lat);
+        const lng1 = toRad(lng);
+
+        const lat2 = Math.asin(
+          Math.sin(lat1) * Math.cos(angularDist) +
+          Math.cos(lat1) * Math.sin(angularDist) * Math.cos(brng)
+        );
+        const lng2 =
+          lng1 +
+          Math.atan2(
+            Math.sin(brng) * Math.sin(angularDist) * Math.cos(lat1),
+            Math.cos(angularDist) - Math.sin(lat1) * Math.sin(lat2)
+          );
+
+        return [toDeg(lat2), toDeg(lng2)];
+      }
+
+      /**
+       * Generates a 128-point geodesic circle centered at (lat, lng).
+       */
+      function generateGeodesicRing(lat, lng, radiusMeters, numPoints = 128) {
+        const coords = [];
+        for (let i = 0; i < numPoints; i++) {
+          const bearing = (i * 360) / numPoints;
+          coords.push(destinationPoint(lat, lng, bearing, radiusMeters));
+        }
+        return coords;
+      }
+
+      /**
+       * Haversine great-circle distance in meters.
+       */
+      function haversineMeters(lat1, lng1, lat2, lng2) {
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return 2 * EARTH_RADIUS_M * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      /**
+       * Initial compass bearing (0-360 deg) from point 1 to point 2.
+       */
+      function initialBearing(lat1, lng1, lat2, lng2) {
+        const phi1 = toRad(lat1);
+        const phi2 = toRad(lat2);
+        const dLambda = toRad(lng2 - lng1);
+        const y = Math.sin(dLambda) * Math.cos(phi2);
+        const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLambda);
+        return (toDeg(Math.atan2(y, x)) + 360) % 360;
+      }
+
+      function bearingToCardinal(deg) {
+        const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+        return dirs[Math.round(deg / 45) % 8];
+      }
+
+      function apparentSunDeg(distFt) {
+        if (distFt <= 2.5) return 90;
+        return toDeg(2 * Math.atan(SUN_DIAMETER_FT / (2 * distFt)));
+      }
+
+      function formatDistance(distFt) {
+        const mi = distFt / FEET_PER_MILE;
+        if (distFt < 1500) {
+          return `${Math.round(distFt).toLocaleString()} ft (${mi.toFixed(2)} mi)`;
+        }
+        return `${mi.toFixed(2)} mi (${Math.round(distFt).toLocaleString()} ft)`;
+      }
+
+      function formatRange(planet) {
+        if (planet.group === 'inner') {
+          return `${Math.round(planet.minDistFt).toLocaleString()}–${Math.round(planet.maxDistFt).toLocaleString()} ft`;
+        }
+        return `${(planet.minDistFt / FEET_PER_MILE).toFixed(2)}–${(planet.maxDistFt / FEET_PER_MILE).toFixed(2)} mi`;
+      }
+
+      // =========================================================================
+      // 3. INITIALIZE LEAFLET MAP & KEYLESS BASEMAPS (NO CARTO)
+      // =========================================================================
+      const mapEl = document.getElementById('map');
+      const map = L.map('map', {
+        center: [sunLat, sunLng],
+        zoom: 17,
+        zoomControl: false,
+        maxZoom: 21,
+      });
+
+      L.control.zoom({ position: 'topright' }).addTo(map);
+      L.control.scale({ imperial: true, metric: false, position: 'bottomleft', maxWidth: 160 }).addTo(map);
+
+      const basemaps = {
+        gstreets: L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+          subdomains: ['0', '1', '2', '3'],
+          maxZoom: 21,
+          attribution: 'Map data &copy; Google',
+        }),
+        ghybrid: L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+          subdomains: ['0', '1', '2', '3'],
+          maxZoom: 21,
+          attribution: 'Map data &copy; Google',
+        }),
+        gsat: L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+          subdomains: ['0', '1', '2', '3'],
+          maxZoom: 21,
+          attribution: 'Map data &copy; Google',
+        }),
+        osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap contributors',
+        }),
+        esri: L.layerGroup([
+          L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+            { maxZoom: 16, attribution: 'Tiles &copy; Esri' }
+          ),
+          L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+            { maxZoom: 16, attribution: 'Tiles &copy; Esri' }
+          ),
+        ]),
+      };
+
+      let activeBasemapKey = 'gstreets';
+      basemaps.gstreets.addTo(map);
+
+      // =========================================================================
+      // 4. GLOWING SUN SVG MARKER & ORBITAL RING LAYERS
+      // =========================================================================
+      let showOrbitalBands = true;
+      let showRingLabels = true;
+      let showSunLabel = true;
+      let activePreset = 'inner';
+
+      function createSunIcon(withLabel) {
+        return L.divIcon({
+          className: '',
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+          html: `
+            <div class="sun-marker-wrap">
+              <svg class="sun-svg" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                  <radialGradient id="sunGrad" cx="38%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#FFFBEB"/>
+                    <stop offset="45%" stop-color="#FBBF24"/>
+                    <stop offset="100%" stop-color="#C88A2E"/>
+                  </radialGradient>
+                </defs>
+                <circle cx="16" cy="16" r="14" fill="#F59E0B" fill-opacity="0.24"/>
+                <circle cx="16" cy="16" r="9.5" fill="url(#sunGrad)" stroke="#FFFFFF" stroke-width="2"/>
+              </svg>
+              ${withLabel ? '<div class="sun-pill">Sun &mdash; Livermorium Plaza</div>' : ''}
+            </div>
+          `,
+        });
+      }
+
+      const sunMarker = L.marker([sunLat, sunLng], {
+        icon: createSunIcon(true),
+        draggable: false,
+        zIndexOffset: 1000,
+      })
+        .addTo(map)
+        .bindTooltip('Sun — Livermorium Plaza (5 ft granite ball)', {
+          direction: 'top',
+          offset: [0, -14],
+        });
+
+      const planetLayers = {};
+
+      PLANETS.forEach((p) => {
+        // Semi-transparent geodesic annulus spanning perihelion (min) to aphelion (max)
+        const outerBandCoords = generateGeodesicRing(sunLat, sunLng, p.maxDistM, 128);
+        const innerBandCoords = generateGeodesicRing(sunLat, sunLng, p.minDistM, 128).reverse();
+        const bandPolygon = L.polygon([outerBandCoords, innerBandCoords], {
+          color: p.color,
+          weight: 1.1,
+          opacity: 0.45,
+          dashArray: '4, 4',
+          fill: true,
+          fillColor: p.color,
+          fillOpacity: p.dashed ? 0.10 : 0.16,
+          interactive: false,
+        });
+
+        const ringCoords = generateGeodesicRing(sunLat, sunLng, p.distM, 128);
+        const polygon = L.polygon(ringCoords, {
+          color: p.color,
+          weight: p.dashed ? 2.2 : 2.6,
+          opacity: 0.92,
+          fill: false,
+          dashArray: p.dashed ? '8, 6' : null,
+          interactive: false,
+        });
+
+        const northPt = destinationPoint(sunLat, sunLng, 0, p.distM);
+        const labelMarker = L.marker(northPt, {
+          interactive: false,
+          zIndexOffset: 500,
+          icon: L.divIcon({
+            className: '',
+            iconSize: [0, 0],
+            html: `
+              <div class="ring-label-pill" style="--ring-color: ${p.color};">
+                <span class="ring-label-dot"></span>
+                <span>${p.labelText}</span>
+              </div>
+            `,
+          }),
+        });
+
+        planetLayers[p.id] = {
+          planet: p,
+          bandPolygon,
+          polygon,
+          labelMarker,
+          visible: p.group === 'inner',
+        };
+      });
+
+      function syncPlanetLayers() {
+        // Add bands first so mean-distance rings always render cleanly on top
+        Object.values(planetLayers).forEach((entry) => {
+          if (entry.visible && showOrbitalBands) {
+            if (!map.hasLayer(entry.bandPolygon)) entry.bandPolygon.addTo(map);
+          } else {
+            if (map.hasLayer(entry.bandPolygon)) map.removeLayer(entry.bandPolygon);
+          }
+        });
+
+        Object.values(planetLayers).forEach((entry) => {
+          if (entry.visible) {
+            if (!map.hasLayer(entry.polygon)) entry.polygon.addTo(map);
+            entry.polygon.bringToFront();
+            if (showRingLabels) {
+              if (!map.hasLayer(entry.labelMarker)) entry.labelMarker.addTo(map);
+            } else {
+              if (map.hasLayer(entry.labelMarker)) map.removeLayer(entry.labelMarker);
+            }
+          } else {
+            if (map.hasLayer(entry.polygon)) map.removeLayer(entry.polygon);
+            if (map.hasLayer(entry.labelMarker)) map.removeLayer(entry.labelMarker);
+          }
+
+          const cb = document.getElementById(`cb-${entry.planet.id}`);
+          if (cb) cb.checked = entry.visible;
+        });
+      }
+
+      // =========================================================================
+      // 5. BUILD SIDEBAR PLANET LIST
+      // =========================================================================
+      const innerListEl = document.getElementById('inner-planet-list');
+      const outerListEl = document.getElementById('outer-planet-list');
+
+      PLANETS.forEach((p) => {
+        const row = document.createElement('div');
+        row.className =
+          'px-2 py-1.5 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200/70 transition-colors';
+
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <input
+                id="cb-${p.id}"
+                type="checkbox"
+                ${p.group === 'inner' ? 'checked' : ''}
+                class="rounded border-slate-300 text-navy focus:ring-navy cursor-pointer"
+              />
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${p.color};"></span>
+              <button
+                type="button"
+                data-zoom="${p.id}"
+                class="text-left text-xs font-semibold text-slate-800 hover:text-navy truncate"
+              >
+                ${p.name}
+              </button>
+            </div>
+            <span class="text-[10px] font-semibold text-navy/80 shrink-0">
+              ${p.group === 'inner' ? `${Math.round(p.distFt)} ft` : `${(p.distFt / FEET_PER_MILE).toFixed(2)} mi`}
+            </span>
+          </div>
+          <div class="pl-6 mt-0.5 text-[10px] text-slate-500 leading-snug">
+            ${p.diameter} &middot; ${p.comparison}
+          </div>
+          <div class="pl-6 mt-0.5 text-[10px] text-slate-400 leading-snug">
+            Orbit range: ${formatRange(p)} (e = ${p.eccentricity.toFixed(3)})
+          </div>
+        `;
+
+        row.querySelector('input').addEventListener('change', (e) => {
+          planetLayers[p.id].visible = e.target.checked;
+          syncPlanetLayers();
+        });
+
+        row.querySelector('button').addEventListener('click', () => {
+          const entry = planetLayers[p.id];
+          entry.visible = true;
+          syncPlanetLayers();
+          const zoomBounds = showOrbitalBands
+            ? entry.bandPolygon.getBounds()
+            : entry.polygon.getBounds();
+          map.fitBounds(zoomBounds, { padding: [44, 44], maxZoom: 19 });
+        });
+
+        if (p.group === 'inner') {
+          innerListEl.appendChild(row);
+        } else {
+          outerListEl.appendChild(row);
+        }
+      });
+
+      // =========================================================================
+      // 6. VIEW PRESETS
+      // =========================================================================
+      function updateCleanBannerText() {
+        const banner = document.getElementById('clean-banner-title');
+        if (activePreset === 'inner') {
+          banner.textContent = 'LIVERMORE SOLAR SYSTEM: INNER PLANET RINGS (210 – 819 ft)';
+        } else if (activePreset === 'outer') {
+          banner.textContent = 'LIVERMORE SOLAR SYSTEM: OUTER PLANET RINGS (0.53 – 4.02 mi)';
+        } else {
+          banner.textContent = 'LIVERMORE SOLAR SYSTEM: ALL PLANET RINGS (210 ft – 4.02 mi)';
+        }
+      }
+
+      function applyPreset(presetKey, animate = true) {
+        activePreset = presetKey;
+
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          const isSelected = btn.dataset.preset === presetKey;
+          btn.className = isSelected
+            ? 'preset-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-all bg-navy text-white shadow-sm'
+            : 'preset-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-all text-slate-600 hover:text-navy';
+        });
+
+        Object.values(planetLayers).forEach((entry) => {
+          if (presetKey === 'inner') {
+            entry.visible = entry.planet.group === 'inner';
+          } else if (presetKey === 'outer') {
+            entry.visible = entry.planet.group === 'outer';
+          } else {
+            entry.visible = true;
+          }
+        });
+
+        syncPlanetLayers();
+        updateCleanBannerText();
+
+        const targetEntry = presetKey === 'inner' ? planetLayers.mars : planetLayers.pluto;
+        const targetBounds = showOrbitalBands
+          ? targetEntry.bandPolygon.getBounds()
+          : targetEntry.polygon.getBounds();
+
+        map.fitBounds(targetBounds, {
+          padding: [40, 40],
+          animate,
+        });
+      }
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset, true));
+      });
+
+      // =========================================================================
+      // 7. BASEMAP & MUTED TINT / LABEL TOGGLES
+      // =========================================================================
+      const toggleMutedTint = document.getElementById('toggle-muted-tint');
+
+      function setBasemap(key) {
+        if (activeBasemapKey === key) return;
+        map.removeLayer(basemaps[activeBasemapKey]);
+        activeBasemapKey = key;
+        basemaps[key].addTo(map);
+
+        // Turn muted tint off by default when switching to Hybrid or Satellite
+        if (key === 'ghybrid' || key === 'gsat') {
+          toggleMutedTint.checked = false;
+          mapEl.classList.remove('muted-tiles');
+        }
+
+        document.querySelectorAll('.basemap-btn').forEach((btn) => {
+          const isSelected = btn.dataset.basemap === key;
+          const colSpan = btn.dataset.basemap === 'esri' ? 'col-span-2 ' : '';
+          btn.className = isSelected
+            ? `basemap-btn ${colSpan}px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border text-left transition-all border-navy bg-navy/5 text-navy`
+            : `basemap-btn ${colSpan}px-2.5 py-1.5 rounded-lg text-[11px] font-medium border text-left transition-all border-slate-200 text-slate-600 hover:border-slate-300`;
+        });
+      }
+
+      document.querySelectorAll('.basemap-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setBasemap(btn.dataset.basemap));
+      });
+
+      toggleMutedTint.addEventListener('change', (e) => {
+        mapEl.classList.toggle('muted-tiles', e.target.checked);
+      });
+
+      document.getElementById('toggle-orbital-bands').addEventListener('change', (e) => {
+        showOrbitalBands = e.target.checked;
+        syncPlanetLayers();
+      });
+
+      document.getElementById('toggle-ring-labels').addEventListener('change', (e) => {
+        showRingLabels = e.target.checked;
+        syncPlanetLayers();
+      });
+
+      document.getElementById('toggle-sun-label').addEventListener('change', (e) => {
+        showSunLabel = e.target.checked;
+        sunMarker.setIcon(createSunIcon(showSunLabel));
+      });
+
+      // =========================================================================
+      // 8. CLICK-ANYWHERE SIGHTLINE & DISTANCE INSPECTOR
+      // =========================================================================
+      let measureRay = null;
+      let measurePointMarker = null;
+      let lastClickedLatLng = null;
+
+      function clearMeasurement() {
+        if (measureRay) {
+          map.removeLayer(measureRay);
+          measureRay = null;
+        }
+        if (measurePointMarker) {
+          map.removeLayer(measurePointMarker);
+          measurePointMarker = null;
+        }
+        lastClickedLatLng = null;
+        document.getElementById('measure-readout').classList.add('hidden');
+        document.getElementById('measure-empty').classList.remove('hidden');
+        document.getElementById('btn-clear-measure').classList.add('hidden');
+      }
+
+      function findNearestPlanet(distFt) {
+        const insideBands = PLANETS.filter(
+          (p) => distFt >= p.minDistFt && distFt <= p.maxDistFt
+        );
+
+        let best = PLANETS[0];
+        let minDiff = Math.abs(distFt - PLANETS[0].distFt);
+        for (let i = 1; i < PLANETS.length; i++) {
+          const diff = Math.abs(distFt - PLANETS[i].distFt);
+          if (diff < minDiff) {
+            minDiff = diff;
+            best = PLANETS[i];
+          }
+        }
+
+        if (insideBands.length > 0) {
+          const names = insideBands.map((p) => p.name).join(' & ');
+          const primary = insideBands.includes(best) ? best : insideBands[0];
+          const delta = distFt - primary.distFt;
+          const absDelta = Math.abs(delta);
+          const meanNote =
+            absDelta < 2
+              ? 'right on mean ring'
+              : `${delta >= 0 ? '+' : '-'}${Math.round(absDelta).toLocaleString()} ft from mean`;
+          return {
+            planet: primary,
+            offsetText: `Inside ${names} orbital band! (${meanNote})`,
+          };
+        }
+
+        const delta = distFt - best.distFt;
+        const absDelta = Math.abs(delta);
+        const sign = delta >= 0 ? '+' : '-';
+        const bandGap =
+          delta > 0
+            ? `${Math.round(distFt - best.maxDistFt).toLocaleString()} ft beyond aphelion`
+            : `${Math.round(best.minDistFt - distFt).toLocaleString()} ft inside perihelion`;
+        const offsetText = `${sign}${Math.round(absDelta).toLocaleString()} ft from ${best.name} mean (${bandGap})`;
+        return { planet: best, offsetText };
+      }
+
+      function updateSightline(latlng, openPopup = true) {
+        const { lat, lng } = latlng;
+        const distM = haversineMeters(sunLat, sunLng, lat, lng);
+        const distFt = distM / METERS_PER_FOOT;
+        const bearing = initialBearing(sunLat, sunLng, lat, lng);
+        const cardinal = bearingToCardinal(bearing);
+        const { offsetText } = findNearestPlanet(distFt);
+        const sunDeg = apparentSunDeg(distFt);
+        const sunRatio = sunDeg / REAL_SUN_DEG;
+
+        if (measureRay) map.removeLayer(measureRay);
+        measureRay = L.polyline(
+          [
+            [sunLat, sunLng],
+            [lat, lng],
+          ],
+          {
+            color: '#1B365D',
+            weight: 2.2,
+            dashArray: '6, 6',
+            opacity: 0.85,
+            interactive: false,
+          }
+        ).addTo(map);
+
+        if (measurePointMarker) map.removeLayer(measurePointMarker);
+        measurePointMarker = L.circleMarker([lat, lng], {
+          radius: 6,
+          color: '#FFFFFF',
+          weight: 2,
+          fillColor: '#C88A2E',
+          fillOpacity: 1,
+        }).addTo(map);
+
+        const popupHtml = `
+          <div class="text-xs min-w-[215px]">
+            <div class="font-bold text-navy text-[13px]">Sightline &amp; Distance</div>
+            <div class="mt-1.5 space-y-1 text-slate-700">
+              <div><span class="text-slate-400">Distance:</span> <strong>${formatDistance(distFt)}</strong></div>
+              <div><span class="text-slate-400">Bearing:</span> <strong>${cardinal} ${Math.round(bearing)}°</strong></div>
+              <div class="text-gold-dark font-semibold">${offsetText}</div>
+              <div><span class="text-slate-400">5-ft Sun:</span> <strong>${sunDeg.toFixed(2)}°</strong> (${sunRatio.toFixed(2)}× real Sun)</div>
+            </div>
+            <div class="mt-2 pt-2 border-t border-slate-100 flex justify-end">
+              <button type="button" id="popup-clear-btn" class="text-[11px] font-semibold text-rose-600 hover:underline">
+                Clear Line
+              </button>
+            </div>
+          </div>
+        `;
+
+        measurePointMarker.bindPopup(popupHtml);
+        if (openPopup) {
+          measurePointMarker.openPopup();
+          setTimeout(() => {
+            const popClear = document.getElementById('popup-clear-btn');
+            if (popClear) popClear.addEventListener('click', clearMeasurement);
+          }, 20);
+        }
+
+        document.getElementById('measure-empty').classList.add('hidden');
+        document.getElementById('measure-readout').classList.remove('hidden');
+        document.getElementById('btn-clear-measure').classList.remove('hidden');
+        document.getElementById('m-dist').textContent = formatDistance(distFt);
+        document.getElementById('m-bearing').textContent = `${cardinal} ${Math.round(bearing)}°`;
+        document.getElementById('m-nearest').textContent = offsetText;
+        document.getElementById('m-angle').textContent = `${sunDeg.toFixed(2)}° (${sunRatio.toFixed(2)}× real Sun)`;
+      }
+
+      map.on('click', (e) => {
+        if (document.body.classList.contains('clean-mode')) return;
+        lastClickedLatLng = e.latlng;
+        updateSightline(e.latlng, true);
+      });
+
+      document.getElementById('btn-clear-measure').addEventListener('click', clearMeasurement);
+
+      // =========================================================================
+      // 9. SIDEBAR COLLAPSE & CLEAN VIEW (SCREENSHOT MODE)
+      // =========================================================================
+      const sidebar = document.getElementById('sidebar');
+      const btnExpand = document.getElementById('btn-expand-sidebar');
+      const cleanBanner = document.getElementById('clean-title-banner');
+      const btnExitClean = document.getElementById('btn-exit-clean');
+
+      function setSidebarOpen(isOpen) {
+        if (isOpen) {
+          sidebar.classList.remove('-translate-x-full', 'md:hidden');
+          btnExpand.classList.add('hidden');
+        } else {
+          sidebar.classList.add('-translate-x-full', 'md:hidden');
+          btnExpand.classList.remove('hidden');
+        }
+        setTimeout(() => map.invalidateSize(), 310);
+      }
+
+      document.getElementById('btn-collapse-sidebar').addEventListener('click', () => setSidebarOpen(false));
+      btnExpand.addEventListener('click', () => setSidebarOpen(true));
+
+      function setCleanMode(enabled) {
+        if (enabled) {
+          document.body.classList.add('clean-mode');
+          sidebar.classList.add('-translate-x-full', 'md:hidden');
+          btnExpand.classList.add('hidden');
+          cleanBanner.classList.remove('hidden');
+          btnExitClean.classList.remove('hidden');
+          map.closePopup();
+        } else {
+          document.body.classList.remove('clean-mode');
+          sidebar.classList.remove('-translate-x-full', 'md:hidden');
+          cleanBanner.classList.add('hidden');
+          btnExitClean.classList.add('hidden');
+        }
+        setTimeout(() => map.invalidateSize(), 310);
+      }
+
+      document.getElementById('btn-clean-mode').addEventListener('click', () => setCleanMode(true));
+      btnExitClean.addEventListener('click', () => setCleanMode(false));
+
+      // =========================================================================
+      // 10. KML EXPORT (VISIBLE 128-VERTEX GEODESIC RINGS + SUN PLACEMARK)
+      // =========================================================================
+      function escapeXml(str) {
+        return str.replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&apos;',
+        })[m]);
+      }
+
+      function hexToKmlColor(hex, alphaHex = 'ff') {
+        const clean = hex.replace('#', '');
+        const r = clean.slice(0, 2);
+        const g = clean.slice(2, 4);
+        const b = clean.slice(4, 6);
+        return `${alphaHex}${b}${g}${r}`.toLowerCase();
+      }
+
+      function buildKmlString() {
+        const visibleEntries = Object.values(planetLayers).filter((e) => e.visible);
+
+        const styles = visibleEntries
+          .map(
+            ({ planet: p }) => `
+    <Style id="style-${p.id}">
+      <LineStyle>
+        <color>${hexToKmlColor(p.color, 'eb')}</color>
+        <width>3</width>
+      </LineStyle>
+      <PolyStyle>
+        <fill>0</fill>
+      </PolyStyle>
+    </Style>
+    <Style id="style-band-${p.id}">
+      <LineStyle>
+        <color>${hexToKmlColor(p.color, '73')}</color>
+        <width>1</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>${hexToKmlColor(p.color, p.dashed ? '1c' : '2b')}</color>
+        <fill>1</fill>
+        <outline>1</outline>
+      </PolyStyle>
+    </Style>`
+          )
+          .join('');
+
+        const placemarks = visibleEntries
+          .map(({ planet: p }) => {
+            const pts = generateGeodesicRing(sunLat, sunLng, p.distM, 128);
+            pts.push(pts[0]); // Close loop
+            const coordStr = pts.map(([lat, lng]) => `${lng.toFixed(6)},${lat.toFixed(6)},0`).join(' ');
+
+            let bandXml = '';
+            if (showOrbitalBands) {
+              const outerPts = generateGeodesicRing(sunLat, sunLng, p.maxDistM, 128);
+              outerPts.push(outerPts[0]);
+              const innerPts = generateGeodesicRing(sunLat, sunLng, p.minDistM, 128).reverse();
+              innerPts.push(innerPts[0]);
+              const outerStr = outerPts.map(([lat, lng]) => `${lng.toFixed(6)},${lat.toFixed(6)},0`).join(' ');
+              const innerStr = innerPts.map(([lat, lng]) => `${lng.toFixed(6)},${lat.toFixed(6)},0`).join(' ');
+              bandXml = `
+    <Placemark>
+      <name>${escapeXml(`${p.name} Orbital Range (${formatRange(p)})`)}</name>
+      <description>${escapeXml(`Perihelion to Aphelion band (e = ${p.eccentricity.toFixed(5)}). Valid placement zone: ${formatRange(p)}.`)}</description>
+      <styleUrl>#style-band-${p.id}</styleUrl>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>${outerStr}</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+        <innerBoundaryIs>
+          <LinearRing>
+            <coordinates>${innerStr}</coordinates>
+          </LinearRing>
+        </innerBoundaryIs>
+      </Polygon>
+    </Placemark>`;
+            }
+
+            return `
+    <Placemark>
+      <name>${escapeXml(p.labelText)}</name>
+      <description>${escapeXml(`Scaled Diameter: ${p.diameter} (${p.comparison}) | Orbital Range: ${formatRange(p)}`)}</description>
+      <styleUrl>#style-${p.id}</styleUrl>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>${coordStr}</coordinates>
+      </LineString>
+    </Placemark>${bandXml}`;
+          })
+          .join('');
+
+        return `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>The Livermore Scale Solar System (1:913,845,000)</name>
+    <description>Exact 128-vertex geodesic orbital rings centered on the 5-ft granite water ball at Livermorium Plaza, Livermore, CA.</description>${styles}
+    <Placemark>
+      <name>Sun — Livermorium Plaza Water Ball</name>
+      <description>5-foot (60-inch) granite sphere at Livermorium Plaza, Livermore, CA.</description>
+      <Point>
+        <coordinates>${sunLng.toFixed(6)},${sunLat.toFixed(6)},0</coordinates>
+      </Point>
+    </Placemark>${placemarks}
+  </Document>
+</kml>`;
+      }
+
+      document.getElementById('btn-export-kml').addEventListener('click', () => {
+        try {
+          const kml = buildKmlString();
+          const blob = new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'Livermore_Scale_Solar_System_Rings.kml';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Downloaded Livermore_Scale_Solar_System_Rings.kml');
+        } catch (err) {
+          console.error('KML export failed:', err);
+          showToast('Could not generate KML file.');
+        }
+      });
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+      }
+
+      // =========================================================================
+      // 11. INITIAL RENDER
+      // =========================================================================
+      window.addEventListener('load', () => {
+        applyPreset('inner', false);
+      });
+    })();
+  </script>
+</body>
+</html>
