@@ -28,4 +28,24 @@ const posts = defineCollection({
   }),
 });
 
-export const collections = { posts };
+const archive = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/archive' }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    pubDate: z.coerce.date(),
+    categories: z.array(z.string()).default(['Classic Archive']),
+    tags: z.array(z.string()).default([]),
+    comments: z
+      .array(
+        z.object({
+          author: z.string(),
+          date: z.coerce.date(),
+          body: z.string(),
+        })
+      )
+      .default([]),
+  }),
+});
+
+export const collections = { posts, archive };

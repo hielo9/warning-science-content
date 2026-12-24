@@ -6,7 +6,7 @@ import { withBase } from '../lib/paths';
 interface Props {
   title: string;
   description?: string;
-  currentPath?: 'writing' | 'about';
+  currentPath?: 'writing' | 'about' | 'archive';
   ogImage?: string;
 }
 
@@ -106,11 +106,10 @@ const ogImageUrl = ogImage ? new URL(withBase(ogImage), Astro.site) : undefined;
             About
           </a>
           <a
-            href="https://blog.warningsciencecontent.com"
-            target="_blank"
-            rel="noopener noreferrer"
+            href={withBase('/archive')}
+            aria-current={currentPath === 'archive' ? 'page' : undefined}
           >
-            Archive (2010–2020) &#8599;
+            Archive (2010–2020)
           </a>
           <a href={withBase('/rss.xml')}>RSS</a>
           <button
@@ -162,13 +161,7 @@ const ogImageUrl = ogImage ? new URL(withBase(ogImage), Astro.site) : undefined;
       <footer class="site-footer">
         <span>&copy; {new Date().getFullYear()} Warning: Science Content</span>
         <span>
-          <a
-            href="https://blog.warningsciencecontent.com"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Classic Archive &#8599;
-          </a>
+          <a href={withBase('/archive')}>Classic Archive</a>
           &nbsp;&middot;&nbsp;
           <a href={withBase('/rss.xml')}>RSS</a>
         </span>

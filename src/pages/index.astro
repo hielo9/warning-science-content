@@ -115,16 +115,11 @@ const isVideoPreview = (src: string) => /\.(mp4|webm)$/i.test(src);
       <p>
         <em>Outfoxed Odds</em>, <em>Feynman Sprinkler</em>,{' '}
         <em>Oven Diagnostics</em>, and all the <em>Mythbusters</em> breakdowns
-        still live untouched on the classic blog.
+        are preserved in the classic archive.
       </p>
     </div>
-    <a
-      href="https://blog.warningsciencecontent.com"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="archive-callout-link"
-    >
-      Visit Archive &#8599;
+    <a href={withBase('/archive')} class="archive-callout-link">
+      Visit Archive &rarr;
     </a>
   </section>
 

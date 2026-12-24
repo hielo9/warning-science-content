@@ -1,0 +1,98 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withBase } from '../../lib/paths';
+import { estimateReadingTime, formatShortDate } from '../../lib/readingTime';
+
+const archivedPosts = (await getCollection('archive')).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const postsByYear = new Map<number, typeof archivedPosts>();
+for (const post of archivedPosts) {
+  const year = post.data.pubDate.getUTCFullYear();
+  const group = postsByYear.get(year) ?? [];
+  group.push(post);
+  postsByYear.set(year, group);
+}
+---
+
+<BaseLayout
+  title="Classic Archive (2010–2020)"
+  description="All 48 posts from the original 2010–2020 Warning: Science Content blog, preserved with original figures, math, and reader comments."
+  currentPath="archive"
+>
+  <header class="archive-intro">
+    <h1 class="intro-statement">Classic Archive (2010&ndash;2020)</h1>
+    <p class="archive-intro-note">
+      All {archivedPosts.length} posts migrated from the original WordPress blog,
+      preserving the original figures, equations, and reader discussions.
+    </p>
+  </header>
+
+  {
+    Array.from(postsByYear.entries()).map(([year, posts]) => (
+      <section class="year-group" aria-labelledby={`archive-year-${year}`}>
+        <h2 id={`archive-year-${year}`} class="year-heading">
+          {year}
+        </h2>
+        <ul class="post-list">
+          {posts.map((post) => {
+            const commentCount = post.data.comments.length;
+            return (
+              <li class="post-item">
+                <a href={withBase(`/archive/${post.id}`)} class="post-item-link">
+                  <div class="post-item-content">
+                    <div class="post-item-header">
+                      <h3 class="post-item-title">{post.data.title}</h3>
+                      <time
+                        class="post-item-date"
+                        datetime={post.data.pubDate.toISOString()}
+                      >
+                        {formatShortDate(post.data.pubDate)}
+                      </time>
+                    </div>
+                    <p class="post-item-desc">{post.data.description}</p>
+                    <div class="post-item-meta">
+                      <span class="post-category">
+                        {post.data.categories[0] ?? 'Classic Archive'}
+                      </span>
+                      <span>&middot;</span>
+                      <span>{estimateReadingTime(post.body)}</span>
+                      {commentCount > 0 && (
+                        <>
+                          <span>&middot;</span>
+                          <span>
+                            {commentCount}{' '}
+                            {commentCount === 1 ? 'comment' : 'comments'}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))
+  }
+</BaseLayout>
+
+<style>
+  .archive-intro {
+    margin-bottom: 2.5rem;
+  }
+
+  .archive-intro .intro-statement {
+    margin-bottom: 0.65rem;
+  }
+
+  .archive-intro-note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.96rem;
+    line-height: 1.6;
+  }
+</style>

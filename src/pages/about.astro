@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../lib/paths';
 ---
 
 <BaseLayout
@@ -32,15 +33,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <p>
         Earlier posts&mdash;including the <em>Mythbusters</em> physics
         breakdowns, <em>Feynman Sprinkler</em>, <em>Oven Diagnostics</em>, and{' '}
-        <em>Outfoxed Odds</em>&mdash;remain preserved as-is over at{' '}
-        <a
-          href="https://blog.warningsciencecontent.com"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          blog.warningsciencecontent.com
-        </a>
-        .
+        <em>Outfoxed Odds</em>&mdash;are preserved in full in the{' '}
+        <a href={withBase('/archive')}>Classic Archive (2010&ndash;2020)</a>.
       </p>
     </div>
   </article>
