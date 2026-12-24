@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Comments from '../../components/Comments.astro';
 import { withBase } from '../../lib/paths';
 import { estimateReadingTime, formatLongDate } from '../../lib/readingTime';
 
@@ -74,6 +75,8 @@ const ogImage =
         </div>
       )
     }
+
+    <Comments postSlug={post.id} postTitle={post.data.title} />
 
     {
       (olderPost || newerPost) && (

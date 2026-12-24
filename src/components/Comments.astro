@@ -1,0 +1,368 @@
+---
+interface Props {
+  postSlug: string;
+  postTitle: string;
+}
+
+interface CommentRecord {
+  postSlug: string;
+  author: string;
+  date: string;
+  body: string;
+}
+
+import { formatLongDate } from '../lib/readingTime';
+
+const { postSlug, postTitle } = Astro.props;
+
+const COMMENT_ENDPOINT = 'https://wsc-comments.ryankeedy.workers.dev';
+
+// Load all approved comments committed under src/data/comments/<postSlug>/*.json
+const allCommentModules = import.meta.glob<CommentRecord>(
+  '../data/comments/**/*.json',
+  { eager: true, import: 'default' }
+);
+
+const comments = Object.values(allCommentModules)
+  .filter((c) => c && c.postSlug === postSlug)
+  .map((c) => ({
+    ...c,
+    parsedDate: new Date(c.date),
+  }))
+  .sort((a, b) => a.parsedDate.valueOf() - b.parsedDate.valueOf());
+---
+
+<section class="post-comments" aria-labelledby="comments-heading">
+  <h2 id="comments-heading" class="comments-heading">
+    Comments {comments.length > 0 ? `(${comments.length})` : ''}
+  </h2>
+
+  {
+    comments.length > 0 ? (
+      <ol class="comment-list">
+        {comments.map((comment) => (
+          <li class="comment-card">
+            <div class="comment-meta">
+              <strong class="comment-author">{comment.author}</strong>
+              <time datetime={comment.parsedDate.toISOString()}>
+                {formatLongDate(comment.parsedDate)}
+              </time>
+            </div>
+            <div class="comment-body">
+              {comment.body
+                .split(/\n{2,}/)
+                .map((para) => para.trim())
+                .filter(Boolean)
+                .map((para) => (
+                  <p>{para}</p>
+                ))}
+            </div>
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <p class="comments-empty">No comments yet. Be the first to share a thought or question.</p>
+    )
+  }
+
+  <form
+    id="comment-form"
+    class="comment-form"
+    data-endpoint={COMMENT_ENDPOINT}
+    data-slug={postSlug}
+    data-title={postTitle}
+  >
+    <h3 class="comment-form-title">Leave a Comment</h3>
+    <p class="comment-form-note">
+      Comments are reviewed before appearing on the site. No account required.
+    </p>
+
+    <!-- Honeypot field for spam bots -->
+    <div class="hp-field" aria-hidden="true">
+      <label for="comment-website">Website</label>
+      <input
+        id="comment-website"
+        name="website"
+        type="text"
+        tabindex="-1"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="form-field">
+      <label for="comment-author">Name</label>
+      <input
+        id="comment-author"
+        name="author"
+        type="text"
+        required
+        maxlength="80"
+        placeholder="Your name"
+        autocomplete="name"
+      />
+    </div>
+
+    <div class="form-field">
+      <label for="comment-body">Comment</label>
+      <textarea
+        id="comment-body"
+        name="body"
+        rows="4"
+        required
+        minlength="2"
+        maxlength="4000"
+        placeholder="Questions, corrections, or thoughts..."
+      ></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button id="comment-submit" type="submit" class="comment-submit">
+        Submit Comment
+      </button>
+      <span id="comment-status" class="comment-status" role="status" aria-live="polite"></span>
+    </div>
+  </form>
+</section>
+
+<script is:inline>
+  (() => {
+    const form = document.getElementById('comment-form');
+    if (!form) return;
+    const submitBtn = document.getElementById('comment-submit');
+    const statusEl = document.getElementById('comment-status');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const endpoint = form.dataset.endpoint;
+      if (!endpoint || endpoint.includes('REPLACE_WITH_WORKER_URL')) {
+        statusEl.textContent = 'Comments endpoint is not configured yet.';
+        statusEl.dataset.state = 'error';
+        return;
+      }
+
+      const formData = new FormData(form);
+      const payload = {
+        postSlug: form.dataset.slug,
+        postTitle: form.dataset.title,
+        author: String(formData.get('author') || '').trim(),
+        body: String(formData.get('body') || '').trim(),
+        website: String(formData.get('website') || '').trim(),
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting...';
+      statusEl.textContent = '';
+      statusEl.dataset.state = '';
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || 'Submission failed. Please try again.');
+        }
+        form.reset();
+        statusEl.textContent = 'Thanks! Your comment has been submitted and is pending approval.';
+        statusEl.dataset.state = 'success';
+      } catch (err) {
+        statusEl.textContent = err instanceof Error ? err.message : 'Something went wrong.';
+        statusEl.dataset.state = 'error';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit Comment';
+      }
+    });
+  })();
+</script>
+
+<style>
+  .post-comments {
+    margin-top: 3rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .comments-heading {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin: 0 0 1.25rem;
+  }
+
+  .comments-empty {
+    margin: 0 0 1.75rem;
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+
+  .comment-list {
+    list-style: none;
+    margin: 0 0 2rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+
+  .comment-card {
+    padding: 1rem 1.15rem;
+    background-color: var(--surface-subtle);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+
+  .comment-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.84rem;
+  }
+
+  .comment-author {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .comment-meta time {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+
+  .comment-body {
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: var(--ink-secondary);
+    white-space: pre-line;
+  }
+
+  .comment-body p {
+    margin: 0 0 0.65rem;
+  }
+
+  .comment-body p:last-child {
+    margin-bottom: 0;
+  }
+
+  .comment-form {
+    padding: 1.25rem 1.35rem;
+    background-color: var(--surface-subtle);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+
+  .comment-form-title {
+    font-family: var(--font-serif);
+    font-size: 1.1rem;
+    font-weight: 500;
+    margin: 0 0 0.3rem;
+    color: var(--ink);
+  }
+
+  .comment-form-note {
+    margin: 0 0 1.15rem;
+    font-size: 0.84rem;
+    color: var(--muted);
+  }
+
+  .hp-field {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-bottom: 0.95rem;
+  }
+
+  .form-field label {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .form-field input,
+  .form-field textarea {
+    width: 100%;
+    font-family: var(--font-sans);
+    font-size: 0.93rem;
+    line-height: 1.55;
+    color: var(--ink);
+    background-color: var(--bg);
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    padding: 0.55rem 0.75rem;
+    transition: border-color 140ms ease;
+  }
+
+  .form-field input:focus,
+  .form-field textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .form-field textarea {
+    resize: vertical;
+    min-height: 6rem;
+  }
+
+  .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-top: 0.25rem;
+  }
+
+  .comment-submit {
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #fff;
+    background-color: var(--accent);
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    transition: background-color 140ms ease, opacity 140ms ease;
+  }
+
+  .comment-submit:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+  }
+
+  .comment-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .comment-status {
+    font-size: 0.86rem;
+    color: var(--muted);
+  }
+
+  .comment-status[data-state='success'] {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .comment-status[data-state='error'] {
+    color: #b91c1c;
+  }
+</style>
