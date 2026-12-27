@@ -4,9 +4,25 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { withBase } from '../../lib/paths';
 import { estimateReadingTime, formatShortDate } from '../../lib/readingTime';
 
+interface CommentRecord {
+  postSlug: string;
+}
+
 const archivedPosts = (await getCollection('archive')).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
 );
+
+// Count newly approved JSON comments under src/data/comments/archive/<slug>/*.json
+const allCommentModules = import.meta.glob<CommentRecord>(
+  '../../data/comments/**/*.json',
+  { eager: true, import: 'default' }
+);
+const newCommentCounts = new Map<string, number>();
+for (const c of Object.values(allCommentModules)) {
+  if (c && c.postSlug) {
+    newCommentCounts.set(c.postSlug, (newCommentCounts.get(c.postSlug) ?? 0) + 1);
+  }
+}
 
 const postsByYear = new Map<number, typeof archivedPosts>();
 for (const post of archivedPosts) {
@@ -38,7 +54,9 @@ for (const post of archivedPosts) {
         </h2>
         <ul class="post-list">
           {posts.map((post) => {
-            const commentCount = post.data.comments.length;
+            const commentCount =
+              post.data.comments.length +
+              (newCommentCounts.get(`archive/${post.id}`) ?? 0);
             return (
               <li class="post-item">
                 <a href={withBase(`/archive/${post.id}`)} class="post-item-link">

@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Comments from '../../components/Comments.astro';
 import { withBase } from '../../lib/paths';
 import { estimateReadingTime, formatLongDate } from '../../lib/readingTime';
 
@@ -60,36 +61,11 @@ const comments = post.data.comments;
       )
     }
 
-    {
-      comments.length > 0 && (
-        <section class="archive-comments" aria-labelledby="archived-comments-heading">
-          <h2 id="archived-comments-heading" class="archive-comments-heading">
-            Archived Comments ({comments.length})
-          </h2>
-          <ol class="archive-comment-list">
-            {comments.map((comment) => (
-              <li class="archive-comment">
-                <div class="archive-comment-meta">
-                  <strong class="archive-comment-author">{comment.author}</strong>
-                  <time datetime={comment.date.toISOString()}>
-                    {formatLongDate(comment.date)}
-                  </time>
-                </div>
-                <div class="archive-comment-body">
-                  {comment.body
-                    .split(/\n{2,}/)
-                    .map((para) => para.trim())
-                    .filter(Boolean)
-                    .map((para) => (
-                      <p>{para}</p>
-                    ))}
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )
-    }
+    <Comments
+      postSlug={`archive/${post.id}`}
+      postTitle={`${post.data.title} (Archive)`}
+      initialComments={comments}
+    />
 
     {
       (olderPost || newerPost) && (
@@ -115,73 +91,3 @@ const comments = post.data.comments;
     }
   </article>
 </BaseLayout>
-
-<style>
-  .archive-comments {
-    margin-top: 3rem;
-    padding-top: 1.75rem;
-    border-top: 1px solid var(--rule);
-  }
-
-  .archive-comments-heading {
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    margin: 0 0 1.25rem;
-  }
-
-  .archive-comment-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1.15rem;
-  }
-
-  .archive-comment {
-    padding: 1rem 1.15rem;
-    background-color: var(--surface-subtle);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-  }
-
-  .archive-comment-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-    font-size: 0.84rem;
-  }
-
-  .archive-comment-author {
-    color: var(--ink);
-    font-weight: 600;
-  }
-
-  .archive-comment-meta time {
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
-    color: var(--muted);
-  }
-
-  .archive-comment-body {
-    font-size: 0.92rem;
-    line-height: 1.65;
-    color: var(--ink-secondary);
-    white-space: pre-line;
-  }
-
-  .archive-comment-body p {
-    margin: 0 0 0.65rem;
-  }
-
-  .archive-comment-body p:last-child {
-    margin-bottom: 0;
-  }
-</style>

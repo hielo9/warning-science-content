@@ -1,7 +1,14 @@
 ---
+interface InitialComment {
+  author: string;
+  date: Date | string;
+  body: string;
+}
+
 interface Props {
   postSlug: string;
   postTitle: string;
+  initialComments?: InitialComment[];
 }
 
 interface CommentRecord {
@@ -13,7 +20,7 @@ interface CommentRecord {
 
 import { formatLongDate } from '../lib/readingTime';
 
-const { postSlug, postTitle } = Astro.props;
+const { postSlug, postTitle, initialComments = [] } = Astro.props;
 
 const COMMENT_ENDPOINT = 'https://wsc-comments.ryankeedy.workers.dev';
 
@@ -23,13 +30,23 @@ const allCommentModules = import.meta.glob<CommentRecord>(
   { eager: true, import: 'default' }
 );
 
-const comments = Object.values(allCommentModules)
+const newComments = Object.values(allCommentModules)
   .filter((c) => c && c.postSlug === postSlug)
   .map((c) => ({
-    ...c,
+    author: c.author,
+    body: c.body,
     parsedDate: new Date(c.date),
-  }))
-  .sort((a, b) => a.parsedDate.valueOf() - b.parsedDate.valueOf());
+  }));
+
+const legacyComments = initialComments.map((c) => ({
+  author: c.author,
+  body: c.body,
+  parsedDate: c.date instanceof Date ? c.date : new Date(c.date),
+}));
+
+const comments = [...legacyComments, ...newComments].sort(
+  (a, b) => a.parsedDate.valueOf() - b.parsedDate.valueOf()
+);
 ---
 
 <section class="post-comments" aria-labelledby="comments-heading">
